@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conway's Game of Life</title>
+    <style>
+        body,html{margin:0;}
+        body{background-color: black; overflow: hidden;}
+        div#html,canvas{position:absolute;left:0;right:0;top:0;bottom:0;}
+        div#html{z-index:0;}
+        canvas#overlay{z-index:-1;}
+        canvas#secondary{z-index:-2;}
+        canvas#primary{z-index:-3;}
+    </style>
+</head>
+
+<body>
+    <div id="html"></div>
+    <canvas id="overlay"></canvas>
+    <canvas id="secondary"></canvas>
+    <canvas id="primary"></canvas>
+    <script type="module">
+        import state from './state.js';
+        import {World, update, start} from './simulation.js';
+        import * as exec_ctl from './execution_control.js';
+        import pattern from './patterns.js';
+        import {draw, transition, highlight} from './rendering.js';
+
+        state.canvas.primary = document.getElementById('primary');
+        state.canvas.secondary = document.getElementById('secondary');
+        state.canvas.overlay = document.getElementById('overlay');
+        state.ctx.primary = state.canvas.primary.getContext('2d');
+        state.ctx.secondary = state.canvas.secondary.getContext('2d');
+        state.ctx.overlay = state.canvas.overlay.getContext('2d');
+        window.onresize = function () {
+            Object.keys(state.canvas).forEach(key => {
+                state.canvas[key].width = window.innerWidth;
+                state.canvas[key].height = window.innerHeight;
+            });
+            draw();
+        }
+        window.onresize();
+
+        function camera_of_full_world(world) {
+            return {min:{x:0, y:0}, max:{x:world.width-1, y:world.height-1}};
+        }
+        function center(world) {
+            return {x: Math.floor(world.width/2), y: Math.floor(world.height/2)}
+        }
+
+        state.world = World.from_cell_size(20);
+        state.camera = camera_of_full_world(state.world);
+
+        exec_ctl.execution_loop();
+
+
+
+        // actions
+
+        function just_go(frames) {
+            return () => { start(frames); };
+        }
+
+        let c = center(state.world);
+        const state_instructions = [
+            () => {
+                state.fade = 1;
+                state.tps = 1;
+                state.world.alive(c.x, c.y)
+                draw();
+            },
+            () => {
+                highlight(
+                    [c.x-1, c.y-1],
+                    [c.x,   c.y-1],
+                    [c.x+1, c.y-1],
+                    [c.x-1, c.y],
+                    [c.x+1, c.y],
+                    [c.x-1, c.y+1],
+                    [c.x,   c.y+1],
+                    [c.x+1, c.y+1],
+                );
+            }, just_go(1),
+            () => {
+                state.world.alive(c.x, c.y)
+                state.world.alive(c.x+1, c.y-1)
+                draw();
+            },
+            () => {
+                highlight(
+                    [c.x-1, c.y-1],
+                    [c.x,   c.y-1],
+                    [c.x+1, c.y-1],
+                    [c.x-1, c.y],
+                    [c.x+1, c.y],
+                    [c.x-1, c.y+1],
+                    [c.x,   c.y+1],
+                    [c.x+1, c.y+1],
+                );
+            }, just_go(1),
+            () => {
+                state.world.alive(c.x-5, c.y);
+                state.world.alive(c.x-5+1, c.y-1);
+                state.world.alive(c.x-5-1, c.y-1);
+                state.world.alive(c.x+5, c.y);
+                state.world.alive(c.x+5+1, c.y-1);
+                state.world.alive(c.x+5-1, c.y-1);
+                state.world.alive(c.x+5+1, c.y+1);
+                draw();
+            },
+            () => {
+                let nw = state.world.clone;
+                state.world.alive(c.x-5, c.y);
+                state.world.dead(c.x-5+1, c.y-1);
+                state.world.dead(c.x-5-1, c.y-1);
+                state.world.alive(c.x+5, c.y);
+                state.world.dead(c.x+5+1, c.y-1);
+                state.world.dead(c.x+5-1, c.y-1);
+                state.world.dead(c.x+5+1, c.y+1);
+                transition(nw, state.world);
+            },
+            () => {
+                state.world.alive(c.x-5, c.y);
+                state.world.alive(c.x-5-1, c.y-1);
+                state.world.alive(c.x-5-1, c.y+1);
+                state.world.alive(c.x-5+1, c.y-1);
+                state.world.alive(c.x-5+1, c.y+1);
+                state.world.alive(c.x+5, c.y);
+                state.world.alive(c.x+5-1, c.y-1);
+                state.world.alive(c.x+5  , c.y-1);
+                state.world.alive(c.x+5+1, c.y-1);
+                state.world.alive(c.x+5-1, c.y+1);
+                state.world.alive(c.x+5  , c.y+1);
+                state.world.alive(c.x+5+1, c.y+1);
+                state.world.alive(c.x+5-1, c.y);
+                state.world.alive(c.x+5+1, c.y);
+                draw();
+            },
+            () => {
+                let nw = state.world.clone;
+                state.world.dead(c.x-5, c.y);
+                state.world.alive(c.x-5-1, c.y-1);
+                state.world.alive(c.x-5-1, c.y+1);
+                state.world.alive(c.x-5+1, c.y-1);
+                state.world.alive(c.x-5+1, c.y+1);
+                state.world.dead(c.x+5, c.y);
+                state.world.alive(c.x+5-1, c.y-1);
+                state.world.alive(c.x+5  , c.y-1);
+                state.world.alive(c.x+5+1, c.y-1);
+                state.world.alive(c.x+5-1, c.y+1);
+                state.world.alive(c.x+5  , c.y+1);
+                state.world.alive(c.x+5+1, c.y+1);
+                state.world.alive(c.x+5-1, c.y);
+                state.world.alive(c.x+5+1, c.y);
+                transition(nw, state.world);
+            },
+            () => {
+                state.world = World.from_cell_size(20);
+                state.camera = camera_of_full_world(state.world);
+                state.world.alive(c.x-5, c.y);
+                state.world.alive(c.x-5+1, c.y-1);
+                state.world.alive(c.x-5-1, c.y-1);
+                state.world.alive(c.x+5, c.y);
+                state.world.alive(c.x+5+1, c.y-1);
+                state.world.alive(c.x+5-1, c.y-1);
+                state.world.alive(c.x+5+1, c.y+1);
+                draw();
+            }, just_go(1), just_go(2),
+
+            // RULES DONE
+            // methuselah
+            () => {
+                state.world.put(0.5,0.5,  -8,-3,  pattern.methuselah.block_on_griddle,  0, 0);
+                draw();
+            }, just_go(8),
+            () => {
+                state.running = false;
+                state.world.put(0.5,0.8,  0,0,  pattern.methuselah.herschel,  0,0);
+                draw();
+            }, just_go(30),
+            () => {
+                let text = document.createElement('h1');
+                text.textContent = 'Methuselah';
+                text.style = 'position:absolute;top:20%;left:50%;translate:-50% 0;color:white';
+                text.style.font = '70px "Brush Script M", cursive';
+                state.html.appendChild(text);
+            },
+            // bigger world
+            () => {
+                state.html.querySelector('h1')?.remove();
+                state.running = false;
+                state.world = World.from_cell_size(13);
+                state.camera = camera_of_full_world(state.world);
+                state.tps = 10;
+                state.fps = 20;
+                state.fade = 0;
+                state.world.put(0.7,0.5,  0,0,  pattern.century,  0,0);
+                draw();
+            }, just_go(70),
+            () => {
+                state.running = false;
+                state.world.put(0.3,0.5,  0,0,  pattern.with_gliders.beehive,  0,0)
+                draw();
+            }, just_go(150),
+            () => { state.running = false; },
+            () => {},
+            () => {
+                state.world = World.from_cell_size(12);
+                state.camera = camera_of_full_world(state.world);
+                let text = document.createElement('h1');
+                text.textContent = 'Gosper glider gun';
+                text.style = 'position:absolute;bottom:20%;left:5%;color:white';
+                text.style.font = '70px "Brush Script M", cursive';
+                document.body.appendChild(text);
+            },
+            () => {
+                state.world.put(0.4,0.3,  0,0,  pattern.gosper_gun,  0,0);
+                draw(state.world);
+            }, just_go(),
+            () => {
+                document.querySelector('h1')?.remove();
+                state.running = false;
+                state.tps = 10;
+                state.fade = 0;
+                state.fps = 20;
+                state.world = World.from_cell_size(10);
+                state.camera = camera_of_full_world(state.world);
+                let x = Math.floor(state.world.width/5);
+                let y = Math.floor(state.world.height/5);
+                state.world.put(0.2,0.2,  0,0,  pattern.glider[0].right.down,  0,0);
+                state.world.put(0.2,0.2,  7,2,  pattern.glider[0].down.left,  0,0);
+                x = Math.floor(state.world.width/2);
+                y = Math.floor(state.world.height/5);
+                state.world.put(0.5,0.2,  0,0,  pattern.glider[0].right.down,  0,0);
+                state.world.put(0.5,0.2,  8,-1,  pattern.glider[0].left.down, 0,0);
+                x = Math.floor(state.world.width/2);
+                y = Math.floor(state.world.height*3.5/5);
+                state.world.put(0.5,3.5/5,  1,0,  pattern.glider[0].down.left,  0,0);
+                state.world.put(0.5,3.5/5,  -2,9,  pattern.glider[1].up.left,  0,0);
+                draw();
+            }, just_go(),
+            () => {
+                state.running = false;
+                state.world = World.from_cell_size(5);
+                state.camera = camera_of_full_world(state.world);
+                state.world.put(0.5,0.5,  0,0,  pattern.many_gliders, -0.5,-0.5)
+                draw();
+            }, just_go(100),// GUN
+            () => {
+                state.running = false;
+                state.world = World.from_cell_size(8);
+                state.camera = camera_of_full_world(state.world);
+                state.tps = 30;
+                state.fps = 40;
+                state.fade = 0;
+                state.shared.gun1 = state.world.put(10,10,  0,0,  pattern.gosper_gun,  0,0);
+                start();
+            }, // EATER
+            () => {
+                let delta = state.world.height - 5 - state.shared.gun1.y;
+                state.world.put(state.shared.gun1.x+delta,state.shared.gun1.y+delta,  0,0,  pattern.eater,  0,0);
+            },
+            () => {
+                let n = 0;
+                state.update_hooks.glider_spawner_not = (update) => {
+                    if ((update + 15) % 30 === 0)
+                        state.world.put(state.shared.gun1.x+36+49,state.shared.gun1.y+4,  0,0,  pattern.glider[0].down.left(),  0,0);
+                }
+            },
+        ];
+
+
+        const offset = 0;
+        const state_stack = [];
+
+        document.addEventListener('click', (e) => {
+            if (e.x < window.innerWidth/5 && e.y > window.innerHeight*4/5) {
+                let text = document.createElement('p');
+                text.textContent = 'reload';
+                text.style = 'position:absolute;top:0;right:0;z-index:100;color:white;padding:0;margin:10px;'
+                document.body.appendChild(text);
+                setTimeout(() => { window.location.reload(); }, 500);
+            } else if (e.x > window.innerWidth/2) {
+                if (state_stack.length >= state_instructions.length) return;
+                state_stack.push(state.clone);
+                state_instructions[state_stack.length-1+offset]();
+            } else if (state_stack.length > 0) {
+                state.restore = state_stack.pop();
+                draw();
+            }
+        });
+
+    </script>
+</body>
+
+</html>
