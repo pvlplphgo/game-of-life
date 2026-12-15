@@ -2,8 +2,8 @@ import state from './state.js';
 import * as exec_ctl from './execution_control.js';
 
 function cell_size() {
-	const x = Math.floor(window.innerWidth / (state.camera.max.x - state.camera.min.x));
-	const y = Math.floor(window.innerHeight / (state.camera.max.y - state.camera.min.y));
+	const x = Math.floor(document.documentElement.clientWidth / (state.camera.max.x - state.camera.min.x));
+	const y = Math.floor(document.documentElement.clientHeight / (state.camera.max.y - state.camera.min.y));
 	return Math.min(x,y);
 }
 
@@ -17,18 +17,18 @@ export function transition(from, to) {
 	const canvas = state.canvas.overlay;
 	const ctx = state.ctx.overlay;
 
-	let size = Math.min(Math.floor(canvas.width / (cam.max.x - cam.min.x)), Math.floor(canvas.height / (cam.max.y - cam.min.y)))
-	let y_offset = 0;
-	for (let y = 0; y < to.height; y++) {
-		for (let x = 0; x < to.width; x++) {
+	let size = cell_size();
+	let y_offset = cam.min.y * to.width;
+	for (let y = cam.min.y; y <= cam.max.y; y++) {
+		for (let x = cam.min.x; x <= cam.max.x; x++) {
 			if (from[y_offset+x] === to[y_offset+x])
-				ctx.clearRect(x * size, y * size, size, size);
+				ctx.clearRect((x - cam.min.x) * size, (y - cam.min.y) * size, size, size);
 			else {
 				if (from[y_offset+x] && !to[y_offset+x])
 					ctx.fillStyle = "#d00";
 				else if (!from[y_offset+x] && to[y_offset+x])
 					ctx.fillStyle = "#0d0";
-				ctx.fillRect(x * size, y * size, size, size);
+				ctx.fillRect((x - cam.min.x) * size, (y - cam.min.y) * size, size, size);
 			}
 		}
 		y_offset += to.width;
@@ -62,10 +62,10 @@ export function draw() {
 	let size = cell_size();
 	let cam = state.camera;
 	const ctx = state.ctx.primary;
-	for (let x = cam.min.x; x < cam.max.x; x++)
-		for (let y = cam.min.y; y < cam.max.y; y++) {
+	for (let x = cam.min.x; x <= cam.max.x; x++)
+		for (let y = cam.min.y; y <= cam.max.y; y++) {
 			ctx.fillStyle = state.world.cell(x,y) ? 'white' : 'black';
-			ctx.fillRect(x * size, y * size, size, size);
+			ctx.fillRect((x - cam.min.x) * size, (y - cam.min.y) * size, size, size);
 		}
 }
 

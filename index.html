@@ -34,14 +34,19 @@
         state.ctx.primary = state.canvas.primary.getContext('2d');
         state.ctx.secondary = state.canvas.secondary.getContext('2d');
         state.ctx.overlay = state.canvas.overlay.getContext('2d');
-        window.onresize = function () {
-            Object.keys(state.canvas).forEach(key => {
-                state.canvas[key].width = window.innerWidth;
-                state.canvas[key].height = window.innerHeight;
-            });
-            draw();
+        {
+            const resize = () => {
+                try {
+                    for (const canvas of Object.values(state.canvas)) {
+                        canvas.width = document.documentElement.clientWidth;
+                        canvas.height = document.documentElement.clientHeight;
+                    }
+                    draw();
+                } catch (e) {}
+            }
+            resize();
+            (new ResizeObserver(resize)).observe(document.documentElement);
         }
-        window.onresize();
 
         function camera_of_full_world(world) {
             return {min:{x:0, y:0}, max:{x:world.width-1, y:world.height-1}};
@@ -203,24 +208,43 @@
                 state.running = false;
                 state.world.put(0.3,0.5,  0,0,  pattern.with_gliders.beehive,  0,0)
                 draw();
-            }, just_go(150),
-            () => { state.running = false; },
-            () => {},
+            }, just_go(200),
             () => {
+                state.running = false;
                 state.world = World.from_cell_size(12);
                 state.camera = camera_of_full_world(state.world);
                 let text = document.createElement('h1');
                 text.textContent = 'Gosper glider gun';
                 text.style = 'position:absolute;bottom:20%;left:5%;color:white';
                 text.style.font = '70px "Brush Script M", cursive';
-                document.body.appendChild(text);
+                state.html.appendChild(text);
             },
             () => {
-                state.world.put(0.4,0.3,  0,0,  pattern.gosper_gun,  0,0);
+                state.shared.gun = state.world.put(0.1,0.1,  0,0,  pattern.gosper_gun,  0,0);
                 draw(state.world);
             }, just_go(),
             () => {
+                const ratio = document.documentElement.clientHeight / document.documentElement.clientWidth;
+                const width = 30;
+                const height = width * ratio;
+                state.camera = {
+                    min: {
+                        x: state.shared.gun.x + 18,
+                        y: state.shared.gun.y + 7,
+                    },
+                    max: {
+                        x: state.shared.gun.x + 18 + width,
+                        y: state.shared.gun.y + 7 + height,
+                    },
+                };
+                delete state.shared.gun;
+            },
+            () => {
                 document.querySelector('h1')?.remove();
+                state.tps = 0.3;
+                state.fade = 0.8;
+            },
+            () => {
                 state.running = false;
                 state.tps = 10;
                 state.fade = 0;
@@ -247,7 +271,7 @@
                 state.camera = camera_of_full_world(state.world);
                 state.world.put(0.5,0.5,  0,0,  pattern.many_gliders, -0.5,-0.5)
                 draw();
-            }, just_go(100),// GUN
+            }, just_go(120),// GUN
             () => {
                 state.running = false;
                 state.world = World.from_cell_size(8);
@@ -255,24 +279,30 @@
                 state.tps = 30;
                 state.fps = 40;
                 state.fade = 0;
-                state.shared.gun1 = state.world.put(10,10,  0,0,  pattern.gosper_gun,  0,0);
+                state.shared.gun = state.world.put(10,10,  0,0,  pattern.gosper_gun,  0,0);
                 start();
             }, // EATER
             () => {
-                let delta = state.world.height - 5 - state.shared.gun1.y;
-                state.world.put(state.shared.gun1.x+delta,state.shared.gun1.y+delta,  0,0,  pattern.eater,  0,0);
+                let delta = (state.world.height - 5) - (state.shared.gun.y + 7);
+                state.world.put(
+                    state.shared.gun.x+21+delta,
+                    state.shared.gun.y+7+delta,  0,0,  pattern.eater,  0,0);
             },
             () => {
                 let n = 0;
                 state.update_hooks.glider_spawner_not = (update) => {
                     if ((update + 15) % 30 === 0)
-                        state.world.put(state.shared.gun1.x+36+49,state.shared.gun1.y+4,  0,0,  pattern.glider[0].down.left(),  0,0);
+                        state.world.put(
+                            state.shared.gun.x+21+8*7,
+                            state.shared.gun.y+7-1,
+                            0,0,  pattern.glider[0].left.down,  0,-3
+                        );
                 }
             },
         ];
 
 
-        const offset = 0;
+        const offset = 27;
         const state_stack = [];
 
         document.addEventListener('click', (e) => {

@@ -19,7 +19,7 @@ export class World extends Uint8Array {
 		return new World(world.width, world.height);
 	}
 	static from_cell_size(cell_size) {
-		return new World(Math.floor(window.innerWidth/cell_size), Math.floor(window.innerHeight/cell_size));
+		return new World(Math.floor(document.documentElement.clientWidth/cell_size), Math.floor(document.documentElement.clientHeight/cell_size));
 	}
 	put(wx, wy, dx, dy, object, ox, oy) {
 		if (wx <= 1) wx *= this.width; if (wy <= 1) wy *= this.height;
@@ -53,8 +53,10 @@ export function update() {
 		next = World.create_with_same_size(state.world);
 	for (let i = 0; i < state.world.length; i++) {
 		let n = 0;
+		const dx_min = i % state.world.width === 0 ? 0 : -1;
+		const dx_max = i % state.world.width === state.world.width-1 ? 0 : 1;
 		for (let dy = -state.world.width; dy <= state.world.width; dy += state.world.width)
-			for (let dx = -1; dx <= 1; dx++)
+			for (let dx = dx_min; dx <= dx_max; dx++)
 				if (dx || dy) // dont add the cell itself
 					n += state.world[i+dy+dx] || 0;
 		if (n === 3)

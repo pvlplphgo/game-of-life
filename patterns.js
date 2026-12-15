@@ -173,7 +173,7 @@ export default {
 		beehive: rle('x=6,y=4 2o4b$ob2o2b$3b3o$4b2o!')
 	},
 	gosper_gun: rle('x=36,y=9 24bo11b$22bobo11b$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o14b$2o8bo3bob2o4bobo11b$10bo5bo7bo11b$11bo3bo20b$12b2o!'),
-	many_gliders: rle('x=194,y=35 100bo36bo18bo$4bo18bo19bo16bo19bo18bo19bo16bo18bo36bo$3bo18bo19bo16bo19bo19b3o16bo17b3o16b3o15bo17bo$3b3o16b3o17b3o14b3o17b3o36b3o51bo18b3o$172b3o4$136bo$4b3o17b3o89bo18b2o55bo$4bo19bo20bo17bo20bo13b2o15b2o18bobo14b2o20bo16b2o$5bo19bo18b2o16b2o19b2o13bobo14bobo34bobo18b2o16bobo$44bobo15bobo18bobo12bo53bo20bobo9$176bo15bo$175bo15bo$32bo16bo17bo16bo16bo15bo17bo16bo22b3o13b3o$12bo18bo16bo17bo16bo16bo15bo17bo16bo$11bo19b3o14b3o15b3o14b3o14b3o13b3o15b3o14b3o$11b3o4$170b3o15b3o$22b3o16b3o16b3o15b3o15b3o14b3o16b3o15b3o19bo17bo$3o21bo18bo18bo17bo17bo16bo18bo17bo18bo17bo$2bo20bo18bo18bo17bo17bo16bo18bo17bo$bo!'),
+	many_gliders: rle('x = 191, y = 13, rule = B3/S23 97bo36bo18bo$bo18bo19bo16bo19bo18bo19bo16bo18bo36bo$o18bo19bo16bo19bo19b3o16bo17b3o16b3o15bo17bo$3o16b3o17b3o14b3o17b3o36b3o51bo18b3o$169b3o4$133bo$b3o17b3o89bo18b2o55bo$bo19bo20bo17bo20bo13b2o15b2o18bobo14b2o20bo16b2o$2bo19bo18b2o16b2o19b2o13bobo14bobo34bobo18b2o16bobo$41bobo15bobo18bobo12bo53bo20bobo!'),
 	eater: Pattern.from_2d_array([
 		[o,o,_,_],
 		[o,_,o,_],
