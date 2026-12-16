@@ -179,5 +179,6 @@ export default {
 		[o,_,o,_],
 		[_,_,o,_],
 		[_,_,o,o],
-	])
+	]),
+	reflector: rle('x = 23, y = 9, rule = B3/S23 9bo$7bobo$6bobo$2o3bo2bo$2o4bobo$7bobo9b2o$9bo9bobo$21bo$21b2o!')
 };
