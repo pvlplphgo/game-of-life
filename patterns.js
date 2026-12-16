@@ -165,6 +165,9 @@ export default {
                     [1,1,0],
                     [1,0,1]
                 ])
+			},
+			down: {
+				left: rle('x = 3, y = 3 obo$2ob$bob$!')
 			}
 		}
 	],

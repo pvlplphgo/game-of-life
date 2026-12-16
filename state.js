@@ -15,8 +15,11 @@ let state = {
 	fade: 0,
 	fps: 20,
 	camera: {min: {x:0,y:0}, max: {x:0,y:0}},
+	margin: 1,
+
 	canvas: {},
 	ctx: {},
+
 	html: document.getElementById('html'),
 	shared: {},
 	set restore(s) {
@@ -31,16 +34,18 @@ let state = {
 		this.fade = s.fade ?? this.fade;
 		this.fps = s.fps ?? this.fps;
 		this.camera = s.camera ?? this.camera;
+		this.margin = s.margin ?? this.margin;
+
 		this.canvas = s.canvas ?? this.canvas;
 		this.ctx = s.ctx ?? this.ctx;
+
 		this.html = s.html ?? this.html;
 		this.shared = s.shared ?? this.shared;
 
 		document.getElementById('html').replaceWith(this.html);
 	},
 	get clone() {
-		let {...update_hooks} = this.update_hooks;
-		console.log("world instanceof World: " + (this.world instanceof World))
+		let update_hooks = {...this.update_hooks};
 		const copy = {
 			tps: this.tps,
 			running: this.running,
@@ -53,14 +58,15 @@ let state = {
 			fade: this.fade,
 			fps: this.fps,
 			camera: structuredClone(this.camera),
+			margin: this.margin,
+
 			canvas: this.canvas,
 			ctx: this.ctx,
+
 			html: this.html.cloneNode(true),
-			shared: structuredClone(this.shared),
+			shared: {...this.shared},
 		};
 
-		console.log("copy world instanceof World: " + (this.world instanceof World))
-		console.log("copy == world: " + (this.world.buffer === copy.world.buffer));
 		return copy;
 	}
 }

@@ -10,14 +10,16 @@
         body{background-color: black; overflow: hidden;}
         div#html,canvas{position:absolute;left:0;right:0;top:0;bottom:0;}
         div#html{z-index:0;}
-        canvas#overlay{z-index:-1;}
-        canvas#secondary{z-index:-2;}
-        canvas#primary{z-index:-3;}
+        canvas#highlight{z-index:-1;}
+        canvas#overlay{z-index:-2;}
+        canvas#secondary{z-index:-3;}
+        canvas#primary{z-index:-4;}
     </style>
 </head>
 
 <body>
     <div id="html"></div>
+    <canvas id="highlight"></canvas>
     <canvas id="overlay"></canvas>
     <canvas id="secondary"></canvas>
     <canvas id="primary"></canvas>
@@ -26,14 +28,17 @@
         import {World, update, start} from './simulation.js';
         import * as exec_ctl from './execution_control.js';
         import pattern from './patterns.js';
-        import {draw, transition, highlight} from './rendering.js';
+        import {draw, transition, highlight, clear_highlighting} from './rendering.js';
 
         state.canvas.primary = document.getElementById('primary');
         state.canvas.secondary = document.getElementById('secondary');
         state.canvas.overlay = document.getElementById('overlay');
+        state.canvas.highlight = document.getElementById('highlight');
+        state.canvas.highlight.style.opacity = 0.6;
         state.ctx.primary = state.canvas.primary.getContext('2d');
         state.ctx.secondary = state.canvas.secondary.getContext('2d');
         state.ctx.overlay = state.canvas.overlay.getContext('2d');
+        state.ctx.highlight = state.canvas.highlight.getContext('2d');
         {
             const resize = () => {
                 try {
@@ -77,34 +82,24 @@
                 draw();
             },
             () => {
-                highlight(
-                    [c.x-1, c.y-1],
-                    [c.x,   c.y-1],
-                    [c.x+1, c.y-1],
-                    [c.x-1, c.y],
-                    [c.x+1, c.y],
-                    [c.x-1, c.y+1],
-                    [c.x,   c.y+1],
-                    [c.x+1, c.y+1],
-                );
-            }, just_go(1),
+                highlight(c.x-1, c.y-1, c.x+1, c.y+1);
+            },
+            () => {
+                clear_highlighting();
+                start(1);
+            },
             () => {
                 state.world.alive(c.x, c.y)
                 state.world.alive(c.x+1, c.y-1)
                 draw();
             },
             () => {
-                highlight(
-                    [c.x-1, c.y-1],
-                    [c.x,   c.y-1],
-                    [c.x+1, c.y-1],
-                    [c.x-1, c.y],
-                    [c.x+1, c.y],
-                    [c.x-1, c.y+1],
-                    [c.x,   c.y+1],
-                    [c.x+1, c.y+1],
-                );
-            }, just_go(1),
+                highlight(c.x-1, c.y-1, c.x+1, c.y+1);
+            },
+            () => {
+                clear_highlighting();
+                start(1);
+            },
             () => {
                 state.world.alive(c.x-5, c.y);
                 state.world.alive(c.x-5+1, c.y-1);
@@ -224,6 +219,47 @@
                 draw(state.world);
             }, just_go(),
             () => {
+                state.update_hooks.to_initial_state = (update) => {
+                    if (update % 30 === 0) {
+                        state.running = false;
+                        delete state.update_hooks.to_initial_state;
+                    }
+                };
+            },
+            () => {
+                let counter = document.createElement('h1');
+                counter.id = 'counter';
+                counter.textContent = '0';
+                counter.style = 'position:absolute;top:1%;right:5%;color:white';
+                counter.style.font = '40px "Brush Script M", cursive';
+                state.html.appendChild(counter);
+            },
+            () => {
+                state.tps = 4;
+                state.update_hooks.count = update => {
+                    const counter = document.getElementById('counter');
+                    const count = Number(counter.textContent) + 1;
+                    counter.textContent = count;
+                    if (count === 15)
+                        state.shared.previous_world = state.world.clone;
+                };
+                start(16);
+            },
+            () => {
+                state.world = state.shared.previous_world;
+                document.getElementById('counter').textContent = 15;
+                draw();
+            },
+            () => {
+                document.getElementById('counter').textContent = 0;
+            }, just_go(30),
+            () => {
+                document.getElementById('counter').remove();
+                delete state.shared.previous_world;
+                delete state.update_hooks.count;
+                start();
+            },
+            () => {
                 const ratio = document.documentElement.clientHeight / document.documentElement.clientWidth;
                 const width = 30;
                 const height = width * ratio;
@@ -266,6 +302,7 @@
                 draw();
             }, just_go(),
             () => {
+                state.margin = 0;
                 state.running = false;
                 state.world = World.from_cell_size(5);
                 state.camera = camera_of_full_world(state.world);
@@ -276,33 +313,174 @@
                 state.running = false;
                 state.world = World.from_cell_size(8);
                 state.camera = camera_of_full_world(state.world);
-                state.tps = 30;
+                state.tps = 40;
                 state.fps = 40;
                 state.fade = 0;
                 state.shared.gun = state.world.put(10,10,  0,0,  pattern.gosper_gun,  0,0);
                 start();
             }, // EATER
             () => {
-                let delta = (state.world.height - 5) - (state.shared.gun.y + 7);
+                const delta = (state.world.height - 5) - (state.shared.gun.y + 7);
                 state.world.put(
                     state.shared.gun.x+21+delta,
                     state.shared.gun.y+7+delta,  0,0,  pattern.eater,  0,0);
             },
+            () => { // output label
+                let output = document.createElement('h1');
+                output.id = 'out';
+                output.textContent = 'Ausgabe';
+                output.style = 'position:absolute;bottom:10%;right:5%;color:white;';
+                output.style.font = '30px "Brush Script M", cursive';
+                state.html.appendChild(output);
+                const delta = (state.world.height - 5) - (state.shared.gun.y + 7) - 5;
+                highlight(
+                    state.shared.gun.x+21+delta,
+                    state.shared.gun.y+7+delta,
+                    state.shared.gun.x+21+delta+3,
+                    state.shared.gun.y+7+delta+3,
+                );
+            },
             () => {
-                let n = 0;
-                state.update_hooks.glider_spawner_not = (update) => {
+                state.shared.func_input_glider_1 = update => {
                     if ((update + 15) % 30 === 0)
                         state.world.put(
                             state.shared.gun.x+21+8*7,
                             state.shared.gun.y+7-1,
-                            0,0,  pattern.glider[0].left.down,  0,-3
+                            0,0,  pattern.glider[0].left.down,  0,-2
                         );
-                }
+                };
+                state.update_hooks.glider_spawner_not = state.shared.func_input_glider_1;
             },
+            () => { // input label
+                let input = document.createElement('h1');
+                input.id = 'in';
+                input.textContent = 'Eingabe';
+                input.style = 'position:absolute;top:0;right:25%;color:white;';
+                input.style.font = '30px "Brush Script M", cursive';
+                state.html.appendChild(input);
+            },
+            () => { // not gate
+                let NOT = document.createElement('h1');
+                NOT.id = 'not';
+                NOT.textContent = 'NOT Gate';
+                NOT.style = 'position:absolute;top:0;left:3%;color:white;';
+                NOT.style.font = '40px "Brush Script M", cursive';
+                state.html.appendChild(NOT);
+            },
+            () => {
+                document.getElementById('not').remove();
+                clear_highlighting();
+                const delta = (state.world.height - 5) - (state.shared.gun.y + 7 - 1);
+                state.world.put(
+                    state.shared.gun.x+21+8*10-delta,
+                    state.shared.gun.y+ 7-1 +delta,  0,0,
+                    pattern.eater.flip_x(),  -4,0);
+                highlight(
+                    state.shared.gun.x+21+8*10-delta+1,
+                    state.shared.gun.y+7-1+delta-6,
+                    state.shared.gun.x+21+8*10-delta+5,
+                    state.shared.gun.y+7-1+delta-2,
+                );
+                delete document.getElementById('out').style.right;
+                document.getElementById('out').style.left = '5%';
+            },
+            () => {
+                state.update_hooks.glider_spawner_and = update => {
+                    if ((update + 15) % 30 === 0)
+                        state.world.put(
+                            state.shared.gun.x+21+8*10,
+                            state.shared.gun.y+7-1,
+                            0,0,  pattern.glider[0].left.down,  0,-2
+                        );
+                };
+            },
+            () => {
+                delete state.update_hooks.glider_spawner_not;
+            },
+            () => {
+
+                let and = document.createElement('h1');
+                and.id = 'and';
+                and.textContent = 'AND Gate';
+                and.style = 'position:absolute;top:0;left:3%;color:white;';
+                and.style.font = '40px "Brush Script M", cursive';
+                state.html.appendChild(and);
+            },
+            () => {
+                document.getElementById('and').remove();
+                state.update_hooks.place_gun = update => {
+                    if (update % 30 === 0) {
+                        delete state.update_hooks.place_gun;
+                        const pos = state.world.put(
+                            state.shared.gun.x+21 + 20 + 8*9,
+                            state.shared.gun.y+7  + 20 - 1,
+                            0,0,  pattern.gosper_gun.rotate(), -1.1,-21
+                        );
+                        const delta = (state.world.height - 5) - (pos.y + 21);
+                        state.world.put(
+                            pos.x+1 - delta, pos.y+21 + delta,
+                            0,0,  pattern.eater.flip_x(),  -4,0
+                        );
+                        clear_highlighting();
+                        highlight(
+                            pos.x+1 - delta + 1,
+                            pos.y+21 + delta - 6,
+                            pos.x+1 - delta + 5,
+                            pos.y+21 + delta - 2,
+                        );
+                    }
+                };
+            },
+            () => {
+                delete state.update_hooks.glider_spawner_and;
+            },
+            () => {
+                state.update_hooks.put_glider_1 = state.shared.func_input_glider_1;
+                delete state.shared.func_input_glider_1;
+            },
+            () => {
+                let or = document.createElement('h1');
+                or.id = 'or';
+                or.textContent = 'OR Gate';
+                or.style = 'position:absolute;top:0;left:3%;color:white;';
+                or.style.font = '40px "Brush Script M", cursive';
+                state.html.appendChild(or);
+            },
+            () => {
+                delete state.update_hooks.put_glider_1;
+                state.running = false;
+                document.querySelectorAll('h1').forEach(e => e.remove());
+                clear_highlighting();
+                state.ctx.primary.clearRect(0,0, state.canvas.primary.width, state.canvas.primary.height);
+
+                state.tps = 20;
+                state.fps = 40;
+                state.fade = 0;
+                state.margin = 1;
+                state.world = World.from_cell_size(10);
+                state.camera = {min: {x: 10, y: 10}, max: {x: state.world.width-10, y: state.world.height-10}};
+                const pos = state.world.put(0.5,0.5,  0,0,  pattern.reflector,  -0.5, -0.5);
+                // highlight(pos.x, pos.y, pos.x,pos.y);
+                // highlight(pos.x+22, pos.y, pos.x+22,pos.y);
+                // highlight(pos.x+25, pos.y, pos.x+25,pos.y);
+                // highlight(pos.x+25, pos.y-6, pos.x+25,pos.y-6);
+                // highlight(pos.x+26+7, pos.y-6-7, pos.x+26+7,pos.y-6-7);
+                state.update_hooks.put_glider = update => {
+                    if (update % 30 === 0) {
+                        state.world.put(
+                            pos.x+25+1 + 22,
+                            pos.y-6    - 22,
+                            0,0,  pattern.glider[1].down.left,
+                            -1.1,-1.1
+                        );
+                    }
+                };
+            }, just_go()
         ];
 
 
-        const offset = 27;
+        const offset = 34;
+        // const offset = 52;
         const state_stack = [];
 
         document.addEventListener('click', (e) => {
@@ -313,9 +491,11 @@
                 document.body.appendChild(text);
                 setTimeout(() => { window.location.reload(); }, 500);
             } else if (e.x > window.innerWidth/2) {
-                if (state_stack.length >= state_instructions.length) return;
-                state_stack.push(state.clone);
-                state_instructions[state_stack.length-1+offset]();
+                if (state_stack.length + offset >= state_instructions.length) return;
+                try {
+                    state_stack.push(state.clone);
+                    state_instructions[state_stack.length-1+offset]();
+                } catch (e) {alert(e);}
             } else if (state_stack.length > 0) {
                 state.restore = state_stack.pop();
                 draw();

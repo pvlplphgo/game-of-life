@@ -22,10 +22,10 @@ export class World extends Uint8Array {
 		return new World(Math.floor(document.documentElement.clientWidth/cell_size), Math.floor(document.documentElement.clientHeight/cell_size));
 	}
 	put(wx, wy, dx, dy, object, ox, oy) {
-		if (wx <= 1) wx *= this.width; if (wy <= 1) wy *= this.height;
-		wx = Math.floor(wx) + dx; wy = Math.floor(wy) + dy;
-		if (ox <= 1) ox *= object.width; if (oy <= 1) oy *= object.height;
-		ox = Math.floor(ox); oy = Math.floor(oy);
+		if (Math.abs(wx) <= 1) wx *= this.width; if (Math.abs(wy) <= 1) wy *= this.height;
+		wx = Math.sign(wx) * Math.floor(Math.abs(wx)) + dx; wy = Math.sign(wy) * Math.floor(Math.abs(wy)) + dy;
+		if (Math.abs(ox) <= 1) ox *= object.width; if (Math.abs(oy) <= 1) oy *= object.height;
+		ox = Math.sign(ox) * Math.floor(Math.abs(ox)); oy = Math.sign(oy) * Math.floor(Math.abs(oy));
 		const [x, y] = [wx+ox, wy+oy];
 		if (x < 0 || y < 0 || x+object.width >= this.#width || y+object.height > this.#height)
 			throw "Out of bounds"
@@ -47,7 +47,6 @@ export class World extends Uint8Array {
 
 let next;
 export function update() {
-	let start = performance.now();
 	if (! state.world instanceof World) throw "No world initialised";
 	if (!(next instanceof World && state.world.compare_size(next)))
 		next = World.create_with_same_size(state.world);
@@ -67,31 +66,21 @@ export function update() {
 			next[i] = 0;
 	}
 	[state.world, next] = [next, state.world];
-	console.log("update finished in: " + (performance.now() - start));
 }
 
 
 export function start(updates) {
-	let start = performance.now();
 	if (state.running) return;
 	let last_update_time = Date.now() - 1000/state.tps;
 	let update_index = 0;
 	const loop = () => {
 		let delta = Date.now() - last_update_time;
-		if (!state.running) {
+		if (!state.running)
 			ret(loop);
-			console.log("simulation finished in: " + (performance.now() - start));
-		}
 		else if (delta > 1000/state.tps) {
-			while (delta > 1000/state.tps) {
-				console.log(delta);
+			while (delta > 1000/state.tps && state.running) {
 				let hs = performance.now();
-				Object.entries(state.update_hooks).forEach(([key, hook]) => {
-					if (typeof hook === 'function')
-						hook(update_index);
-				});
 				update_index++;
-				console.log("hooks finished in: " + (performance.now() - hs));
 
 				update();
 
@@ -99,6 +88,11 @@ export function start(updates) {
 					state.running = false;
 
 				delta -= 1000/state.tps;
+
+				Object.values(state.update_hooks).forEach(hook => {
+					if (typeof hook === 'function')
+						hook(update_index);
+				});
 			}
 			last_update_time = Date.now()-delta;
 			if (state.fade > 0)
@@ -109,5 +103,4 @@ export function start(updates) {
 	}
 	state.running = true;
 	call(loop);
-	console.log("start finished in ", + (performance.now() - start))
 }
