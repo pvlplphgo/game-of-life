@@ -76,7 +76,6 @@
         let c = center(state.world);
         const state_instructions = [
             () => {
-                document.getElementById('title').remove();
                 state.fade = 1;
                 state.tps = 1;
                 state.world.alive(c.x, c.y)
