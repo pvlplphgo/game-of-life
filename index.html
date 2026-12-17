@@ -76,14 +76,6 @@
         let c = center(state.world);
         const state_instructions = [
             () => {
-                let title = document.createElement('h1');
-                title.id = 'title';
-                title.textContent = "Conway's Game of Life";
-                title.style = 'position:absolute;top:50%;left:50%;translate:-50% -50%;color:white';
-                title.style.font = '50px "Brush Script M", cursive';
-                state.html.appendChild(title);
-            },
-            () => {
                 document.getElementById('title').remove();
                 state.fade = 1;
                 state.tps = 1;
@@ -519,8 +511,8 @@
 
 
         const offset = 0;
-        // const offset = 35;
-        // const offset = 53;
+        // const offset = 34;
+        // const offset = 52;
         const state_stack = [];
 
         document.addEventListener('click', (e) => {
