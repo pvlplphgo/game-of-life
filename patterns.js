@@ -183,5 +183,6 @@ export default {
 		[_,_,o,_],
 		[_,_,o,o],
 	]),
-	reflector: rle('x = 23, y = 9, rule = B3/S23 9bo$7bobo$6bobo$2o3bo2bo$2o4bobo$7bobo9b2o$9bo9bobo$21bo$21b2o!')
+	reflector: rle('x = 23, y = 9, rule = B3/S23 9bo$7bobo$6bobo$2o3bo2bo$2o4bobo$7bobo9b2o$9bo9bobo$21bo$21b2o!'),
+	reflector_ring: rle('x = 51, y = 52, rule = B3/S23 20b2o$20bobo$22bo4b2o$18b4ob2o2bo2bo$18bo2bobobobob2o$21bobobobo$22b2o bobo$26bo2$12b2o$13bo7b2o$13bobo5b2o$14b2o25bo$39b3o$38bo$38b2o3$46b2o $24b2o21bo$24bo22bob2o$14b3o8b3o11b2o4b3o2bo$4bo11bo10bo11b2o3bo3b2o$ 2b5o8bo5b2o21b4o$bo5bo13bo8b2o15bo$bo2b3o12bobo7bobo12b3o$2obo15b2o8b o13bo$o2b4o21b2o5bo8b5o$b2o3bo3b2o11bo10bo11bo2bo$3b3o4b2o11b3o8b3o11b 2o$3bo22bo$2obo21b2o$2ob2o3$11b2o$12bo$9b3o$9bo25b2o$28b2o5bobo$28b2o 7bo$37b2o2$24bo$23bobob2o4b2o$23bobobobo2bo2bo$22b2obobobo3b2o$23bo2b 2ob4o$23bo4bo3bo$24b3obo2bo$26bobobo$29bo!')
 };

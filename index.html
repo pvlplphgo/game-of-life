@@ -467,21 +467,51 @@
                 // highlight(pos.x+26+7, pos.y-6-7, pos.x+26+7,pos.y-6-7);
                 state.update_hooks.put_glider = update => {
                     if (update % 30 === 0) {
-                        state.world.put(
+                        try {
+                            state.world.put(
                             pos.x+25+1 + 22,
                             pos.y-6    - 22,
                             0,0,  pattern.glider[1].down.left,
                             -1.1,-1.1
                         );
+                        } catch (e) {alert(e);}
                     }
                 };
-            }, just_go()
+            }, just_go(),
+            () => {
+                delete state.update_hooks.put_glider;
+                state.drawing_call_stack = [];
+                state.running = false;
+                state.tps = 50;
+                state.fps = 50;
+                state.fade = 0;
+                state.margin = 0;
+                state.world = World.from_cell_size(6);
+                state.camera = camera_of_full_world(state.world);
+                state.world.put(0.9,0.9,  0,0,
+                    pattern.reflector_ring,  -1,-1
+                );
+                start();
+                
+                const source = document.createElement('div');
+                const label = document.createElement('p');
+                const link = document.createElement('p');
+                label.textContent = 'LifeWiki';
+                link.textContent = 'conwaylife.com/wiki';
+                label.style.fontSize = 20;
+                link.style.fontSize = 20;
+                source.appendChild(label);
+                source.appendChild(link);
+                source.id = 'source';
+                source.style = 'position:absolute;top:50%;left:30%;translate:-50% -50%;color:white;';
+                state.html.appendChild(source);
+            }
         ];
 
 
-        const offset = 0;
+        // const offset = 0;
         // const offset = 34;
-        // const offset = 52;
+        const offset = 52;
         const state_stack = [];
 
         document.addEventListener('click', (e) => {
