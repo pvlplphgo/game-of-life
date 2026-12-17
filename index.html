@@ -76,6 +76,15 @@
         let c = center(state.world);
         const state_instructions = [
             () => {
+                let title = document.createElement('h1');
+                title.id = 'title';
+                title.textContent = "Conway's Game of Life";
+                title.style = 'position:absolute;top:50%;left:50%;translate:-50% -50%;color:white';
+                title.style.font = '50px "Brush Script M", cursive';
+                state.html.appendChild(title);
+            },
+            () => {
+                document.getElementById('title').remove();
                 state.fade = 1;
                 state.tps = 1;
                 state.world.alive(c.x, c.y)
@@ -482,8 +491,8 @@
                 delete state.update_hooks.put_glider;
                 state.drawing_call_stack = [];
                 state.running = false;
-                state.tps = 50;
-                state.fps = 50;
+                state.tps = 55;
+                state.fps = 55;
                 state.fade = 0;
                 state.margin = 0;
                 state.world = World.from_cell_size(6);
@@ -498,8 +507,8 @@
                 const link = document.createElement('p');
                 label.textContent = 'LifeWiki';
                 link.textContent = 'conwaylife.com/wiki';
-                label.style.fontSize = 20;
-                link.style.fontSize = 20;
+                label.style.fontSize = '40px';
+                link.style.fontSize = '40px';
                 source.appendChild(label);
                 source.appendChild(link);
                 source.id = 'source';
@@ -509,9 +518,9 @@
         ];
 
 
-        // const offset = 0;
-        // const offset = 34;
-        const offset = 52;
+        const offset = 0;
+        // const offset = 35;
+        // const offset = 53;
         const state_stack = [];
 
         document.addEventListener('click', (e) => {
